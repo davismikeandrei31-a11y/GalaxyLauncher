@@ -23,6 +23,8 @@ public class GalaxyBrowser {
                 .setItems(NAMES, (d, type) -> askSearch(a, type)).show();
     }
 
+    public static void open(Activity a, int type) { askSearch(a, type); }
+
     private static void askSearch(Activity a, int type) {
         EditText input = new EditText(a);
         input.setHint("Search, or leave empty for popular");
