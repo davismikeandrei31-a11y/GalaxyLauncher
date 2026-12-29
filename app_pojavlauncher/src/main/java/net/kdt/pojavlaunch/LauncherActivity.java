@@ -126,6 +126,57 @@ public class LauncherActivity extends BaseActivity {
                 }
             });
 
+    private final ActivityResultLauncher<String> mBackgroundPicker =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if(uri == null) return;
+                PojavApplication.sExecutorService.execute(() -> {
+                    File temp = new File(getFilesDir(), "custom_background.tmp");
+                    try (InputStream in = getContentResolver().openInputStream(uri);
+                         FileOutputStream out = new FileOutputStream(temp)) {
+                        byte[] buffer = new byte[65536];
+                        int read;
+                        while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                    } catch (IOException e) {
+                        Tools.showErrorRemote(e);
+                        return;
+                    }
+                    if (!temp.renameTo(getBackgroundFile())) return;
+                    Tools.runOnUiThread(this::applyBackground);
+                });
+            });
+
+    private File getBackgroundFile() {
+        return new File(getFilesDir(), "custom_background");
+    }
+
+    private void applyBackground() {
+        android.widget.ImageView view = findViewById(R.id.galaxy_background);
+        String path = getBackgroundFile().getAbsolutePath();
+        android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeFile(path, options);
+        options.inSampleSize = 1;
+        while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > 2560) {
+            options.inSampleSize *= 2;
+        }
+        options.inJustDecodeBounds = false;
+        android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(path, options);
+        if (bitmap != null) view.setImageBitmap(bitmap);
+        else view.setImageResource(R.drawable.galaxy_background);
+    }
+
+    private void showBackgroundDialog() {
+        new AlertDialog.Builder(this)
+                .setItems(new String[]{"Change background", "Reset to Galaxy"}, (dialog, which) -> {
+                    if (which == 0) mBackgroundPicker.launch("image/*");
+                    else {
+                        getBackgroundFile().delete();
+                        applyBackground();
+                    }
+                })
+                .show();
+    }
+
     private mcAccountSpinner mAccountSpinner;
     private FragmentContainerView mFragmentView;
     private ImageButton mSettingsButton;
@@ -326,6 +377,8 @@ public class LauncherActivity extends BaseActivity {
         );
         getWindow().setBackgroundDrawable(null);
         bindViews();
+        applyBackground();
+        findViewById(R.id.background_button).setOnClickListener(v -> showBackgroundDialog());
         checkNotificationPermission();
         mNotificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         ProgressKeeper.addTaskCountListener(mDoubleLaunchPreventionListener);
