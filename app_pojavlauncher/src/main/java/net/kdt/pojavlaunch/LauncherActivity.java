@@ -163,6 +163,7 @@ public class LauncherActivity extends BaseActivity {
         android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(path, options);
         if (bitmap != null) view.setImageBitmap(bitmap);
         else view.setImageResource(R.drawable.galaxy_background);
+        view.setColorFilter(0x55000000, android.graphics.PorterDuff.Mode.SRC_ATOP);
     }
 
     private void showBackgroundDialog() {

@@ -60,7 +60,28 @@ public class MainMenuFragment extends Fragment {
         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
 
         mNewsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
-        mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.discord_invite)));
+        mDiscordButton.setOnClickListener(v -> net.kdt.pojavlaunch.GalaxyBrowser.open(requireActivity()));
+        // Galaxy style: glowing rounded cards
+        for (Button b : new Button[]{mNewsButton, mDiscordButton, mCustomControlButton,
+                mInstallJarButton, mShareLogsButton, mOpenDirectoryButton}) {
+            float dp = getResources().getDisplayMetrics().density;
+            android.graphics.drawable.GradientDrawable card = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0xCC2A1458, 0x8815254F});
+            card.setCornerRadius(16 * dp);
+            card.setStroke((int) dp, 0xAAA78BFA);
+            int l = b.getPaddingLeft(), t = b.getPaddingTop(), r = b.getPaddingRight(), bt = b.getPaddingBottom();
+            b.setBackground(new android.graphics.drawable.InsetDrawable(card, (int) (6 * dp), (int) (4 * dp), (int) (6 * dp), (int) (4 * dp)));
+            b.setPadding(l, t, r, bt);
+        }
+        mDiscordButton.setText("Mods & Packs");
+        android.graphics.drawable.Drawable[] icons = mDiscordButton.getCompoundDrawablesRelative();
+        if (icons[0] != null) {
+            android.graphics.drawable.Drawable add = androidx.core.content.ContextCompat.getDrawable(requireContext(), android.R.drawable.ic_menu_add);
+            add.setBounds(icons[0].getBounds());
+            mDiscordButton.setCompoundDrawablesRelative(add, null, null, null);
+        }
+
         mCustomControlButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
         if (hasOnlineProfile()) {
             mInstallJarButton.setOnClickListener(v -> runInstallerWithConfirmation(false));

@@ -1,7 +1,4 @@
-import pathlib
-J = pathlib.Path("app_pojavlauncher/src/main/java/net/kdt/pojavlaunch")
-
-(J / "GalaxyBrowser.java").write_text('''package net.kdt.pojavlaunch;
+package net.kdt.pojavlaunch;
 
 import android.app.Activity;
 import android.net.Uri;
@@ -79,8 +76,8 @@ public class GalaxyBrowser {
                     toast(a, "Mods need a Fabric, Forge, NeoForge or Quilt version");
                     return;
                 }
-                String facets = "[[\\"project_type:" + TYPES[type] + "\\"],[\\"versions:" + t.version + "\\"]"
-                        + (type == 0 ? ",[\\"categories:" + t.loader + "\\"]" : "") + "]";
+                String facets = "[[\"project_type:" + TYPES[type] + "\"],[\"versions:" + t.version + "\"]"
+                        + (type == 0 ? ",[\"categories:" + t.loader + "\"]" : "") + "]";
                 JSONArray hits = new JSONObject(text(API + "search?limit=30&query=" + Uri.encode(query)
                         + "&facets=" + Uri.encode(facets))).getJSONArray("hits");
                 String[] titles = new String[hits.length()];
@@ -111,8 +108,8 @@ public class GalaxyBrowser {
 
     private static void install(Target t, int type, String project, Set<String> done) throws Exception {
         if (!done.add(project)) return;
-        String url = API + "project/" + project + "/version?game_versions=" + Uri.encode("[\\"" + t.version + "\\"]");
-        if (type == 0) url += "&loaders=" + Uri.encode("[\\"" + t.loader + "\\"]");
+        String url = API + "project/" + project + "/version?game_versions=" + Uri.encode("[\"" + t.version + "\"]");
+        if (type == 0) url += "&loaders=" + Uri.encode("[\"" + t.loader + "\"]");
         JSONArray versions = new JSONArray(text(url));
         if (versions.length() == 0) throw new IOException("No file for " + t.version);
         JSONObject version = versions.getJSONObject(0);
@@ -139,41 +136,3 @@ public class GalaxyBrowser {
         }
     }
 }
-''')
-
-def sub(p, old, new):
-    s = p.read_text()
-    if new in s: return
-    assert old in s, "Code not found in " + p.name
-    p.write_text(s.replace(old, new, 1))
-
-M = J / "fragments/MainMenuFragment.java"
-sub(M, "        mCustomControlButton.setOnClickListener", """        // Galaxy style: glowing rounded cards
-        for (Button b : new Button[]{mNewsButton, mDiscordButton, mCustomControlButton,
-                mInstallJarButton, mShareLogsButton, mOpenDirectoryButton}) {
-            float dp = getResources().getDisplayMetrics().density;
-            android.graphics.drawable.GradientDrawable card = new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[]{0xCC2A1458, 0x8815254F});
-            card.setCornerRadius(16 * dp);
-            card.setStroke((int) dp, 0xAAA78BFA);
-            int l = b.getPaddingLeft(), t = b.getPaddingTop(), r = b.getPaddingRight(), bt = b.getPaddingBottom();
-            b.setBackground(new android.graphics.drawable.InsetDrawable(card, (int) (6 * dp), (int) (4 * dp), (int) (6 * dp), (int) (4 * dp)));
-            b.setPadding(l, t, r, bt);
-        }
-        mDiscordButton.setText("Mods & Packs");
-        android.graphics.drawable.Drawable[] icons = mDiscordButton.getCompoundDrawablesRelative();
-        if (icons[0] != null) {
-            android.graphics.drawable.Drawable add = androidx.core.content.ContextCompat.getDrawable(requireContext(), android.R.drawable.ic_menu_add);
-            add.setBounds(icons[0].getBounds());
-            mDiscordButton.setCompoundDrawablesRelative(add, null, null, null);
-        }
-
-        mCustomControlButton.setOnClickListener""")
-sub(M, "mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.discord_invite)));",
-       "mDiscordButton.setOnClickListener(v -> net.kdt.pojavlaunch.GalaxyBrowser.open(requireActivity()));")
-
-L = J / "LauncherActivity.java"
-sub(L, "else view.setImageResource(R.drawable.galaxy_background);",
-       "else view.setImageResource(R.drawable.galaxy_background);\n        view.setColorFilter(0x55000000, android.graphics.PorterDuff.Mode.SRC_ATOP);")
-print("Done")
